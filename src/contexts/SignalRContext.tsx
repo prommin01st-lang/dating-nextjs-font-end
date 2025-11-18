@@ -95,7 +95,6 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       return;
     }
 
-    console.log(`Building SignalR connection to: ${hubUrl}`); // (เพิ่ม Log)
 
     // @ts-ignore
     const newConnection = new window.signalR.HubConnectionBuilder()

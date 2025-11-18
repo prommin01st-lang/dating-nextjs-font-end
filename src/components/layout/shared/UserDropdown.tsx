@@ -51,6 +51,13 @@ const UserDropdown = () => {
 
   const { settings } = useSettings()
 
+  // User data
+  const { user } = auth;
+  const userName = user ? `${user.firstName} ${user.lastName}` : 'John Doe';
+  const userEmail = user?.email || 'admin@sneat.com';
+  // (FIX) Use `||` to provide a fallback and prevent `null` from being assigned.
+  const userAvatar = user?.profilePictureUrl || '/images/avatars/1.png';
+
   const handleDropdownOpen = () => {
     !open ? setOpen(true) : setOpen(false)
   }
@@ -83,8 +90,8 @@ const UserDropdown = () => {
       >
         <CustomAvatar
           ref={anchorRef}
-          alt='John Doe'
-          src='/images/avatars/1.png'
+          alt={userName}
+          src={userAvatar} // This is now safe
           onClick={handleDropdownOpen}
           className='cursor-pointer'
         />
@@ -108,11 +115,11 @@ const UserDropdown = () => {
               <ClickAwayListener onClickAway={e => handleDropdownClose(e as MouseEvent | TouchEvent)}>
                 <MenuList>
                   <div className='flex items-center plb-2 pli-5 gap-2' tabIndex={-1}>
-                    <CustomAvatar size={40} alt='John Doe' src='/images/avatars/1.png' />
+                    <CustomAvatar size={40} alt={userName} src={userAvatar} />
                     <div className='flex items-start flex-col'>
-                      <Typography variant='h6'>John Doe</Typography>
+                      <Typography variant='h6'>{userName}</Typography>
                       <Typography variant='body2' color='text.disabled'>
-                        admin@sneat.com
+                        {userEmail}
                       </Typography>
                     </div>
                   </div>

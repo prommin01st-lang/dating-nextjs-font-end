@@ -1,3 +1,6 @@
+// Path: src/hooks/useChat.ts
+// (อัปเดต: เพิ่ม refreshConversations และ export ให้ภายนอกใช้)
+
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -8,7 +11,7 @@ import { ConversationDto, MessageDto, CreateMessageDto } from '@/types/dtos';
 
 export const useChat = () => {
   const { user, loading: authLoading } = useAuth();
-  const { connection, isConnected, error: signalRError } = useSignalR();
+  const { connection, isConnected } = useSignalR();
 
   const [conversations, setConversations] = useState<ConversationDto[]>([]);
   const [messages, setMessages] = useState<MessageDto[]>([]);
@@ -23,24 +26,29 @@ export const useChat = () => {
     _setActiveConversationId(id);
   };
 
-  useEffect(() => {
-    if (authLoading || !user) {
-      return;
-    }
-    const fetchConversations = async () => {
-      setLoadingConversations(true);
-      try {
-        const response = await axios.get<ConversationDto[]>('/api/conversations');
-        setConversations(response.data);
-      } catch (error) {
-        console.error('Failed to fetch conversations:', error);
-      } finally {
-        setLoadingConversations(false);
-      }
-    };
-    fetchConversations();
-  }, [user, authLoading]);
+  // (!!! FIX !!!)
+  // แยก Logic การดึง Conversations ออกมาเป็น useCallback
+  // เพื่อให้สามารถเรียกใช้ซ้ำได้ (Refresh)
+  const fetchConversations = useCallback(async () => {
+    if (authLoading || !user) return;
 
+    setLoadingConversations(true);
+    try {
+      const response = await axios.get<ConversationDto[]>('/api/conversations');
+      setConversations(response.data);
+    } catch (error) {
+      console.error('Failed to fetch conversations:', error);
+    } finally {
+      setLoadingConversations(false);
+    }
+  }, [authLoading, user]);
+
+  // --- 1. (Effect) เรียก fetchConversations เมื่อโหลด ---
+  useEffect(() => {
+    fetchConversations();
+  }, [fetchConversations]);
+
+  // --- 2. (Effect) ดึงข้อความ ---
   useEffect(() => {
     if (!activeConversationId) {
       setMessages([]);
@@ -61,47 +69,48 @@ export const useChat = () => {
     fetchMessages();
   }, [activeConversationId]);
 
+  // --- 3. (Effect) SignalR Listener ---
   useEffect(() => {
     if (!connection || !isConnected) {
       return;
     }
 
     const handleReceiveMessage = (newMessage: MessageDto) => {
+      // อัปเดต Sidebar: หาห้องแชทที่ตรงกันและอัปเดต lastMessage
+      setConversations(prevConvos => {
+        // ถ้าหาห้องไม่เจอ (เช่น เป็นห้องใหม่ที่เพิ่งถูกสร้างโดยคนอื่น)
+        // เราอาจจะต้อง Refresh ทั้งหมด แต่เบื้องต้นอัปเดตตัวที่มีก่อน
+        const exists = prevConvos.some(c => c.id === newMessage.conversationId);
+        if (!exists) {
+          fetchConversations(); // ดึงใหม่ถ้าไม่เจอห้อง
+          return prevConvos;
+        }
 
-      console.log("SignalR Received (Other User):", newMessage);
-
-      setConversations(prevConvos =>
-        prevConvos.map(convo =>
+        return prevConvos.map(convo =>
           convo.id === newMessage.conversationId
             ? { ...convo, lastMessage: newMessage }
             : convo
-        )
-      );
+        );
+      });
 
+      // อัปเดตหน้าแชท ถ้าเปิดอยู่
       if (newMessage.conversationId === activeConversationIdRef.current) {
         setMessages(prevMessages => [...prevMessages, newMessage]);
       }
     };
 
-    console.log("Setting up SignalR listener ('ReceiveMessage')...");
     connection.on('ReceiveMessage', handleReceiveMessage);
 
     return () => {
-      console.log("Cleaning up SignalR listener ('ReceiveMessage')...");
       connection.off('ReceiveMessage', handleReceiveMessage);
     };
 
-  }, [connection, isConnected]);
+  }, [connection, isConnected, fetchConversations]);
 
+  // --- 4. (Function) ส่งข้อความ ---
   const sendMessage = async (content: string) => {
     const currentActiveId = activeConversationIdRef.current;
-
-    if (!currentActiveId) {
-      console.error('No active conversation selected.');
-      return;
-    }
-
-    console.log(`sendMessage: Attempting to send "${content}" to convo ${currentActiveId}`);
+    if (!currentActiveId) return;
 
     const messageData: CreateMessageDto = {
       conversationId: currentActiveId,
@@ -109,31 +118,11 @@ export const useChat = () => {
     };
 
     try {
-      const response = await axios.post<MessageDto>('/api/messages', messageData);
-      const newMessage = response.data; // (BFF/API คืนค่า MessageDto ที่สร้างเสร็จ)
-
-      console.log("sendMessage: API POST Success (Local Update)", newMessage);
-
-      // (!!! FIX !!!)
-      // (นี่คือ Logic ที่ "ขาดหายไป")
-      // เราต้อง "อัปเดต" State ของ "ผู้ส่ง" (Sender) "ทันที"
-      // (ไม่ต้องรอ SignalR, เพราะ SignalR จะ Push ไปหา "คนอื่น" (Others) เท่านั้น)
-
-      // (Logic A) อัปเดตหน้าต่างแชท (Chat Window)
-      // setMessages(prevMessages => [...prevMessages, newMessage]);
-
-      // (Logic B) อัปเดต Sidebar (LastMessage)
-      // setConversations(prevConvos =>
-      //   prevConvos.map(convo =>
-      //     convo.id === newMessage.conversationId
-      //       ? { ...convo, lastMessage: newMessage }
-      //       : convo
-      //   )
-      // );
-      // (!!! จบการแก้ไข !!!)
-
+      // 1. ยิง API
+      await axios.post('/api/messages', messageData);
+      // 2. (ไม่ต้อง Local Update แล้ว รอ SignalR ส่งกลับมา)
     } catch (error) {
-      console.error('sendMessage: API POST Failed:', error);
+      console.error('Failed to send message:', error);
     }
   };
 
@@ -145,6 +134,6 @@ export const useChat = () => {
     activeConversationId,
     setActiveConversationId,
     sendMessage,
-    signalRError
+    refreshConversations: fetchConversations // Export ฟังก์ชันนี้ออกไป
   };
 };
