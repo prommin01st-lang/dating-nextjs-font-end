@@ -16,6 +16,7 @@ import '@/app/globals.css'
 // Generated Icon CSS Imports
 import '@assets/iconify-icons/generated-icons.css'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { SignalRProvider } from '@/contexts/SignalRContext'
 
 export const metadata = {
   title: 'Sneat - MUI Next.js Admin Dashboard Template',
@@ -25,6 +26,9 @@ export const metadata = {
 
 const RootLayout = async (props: ChildrenType) => {
   const { children } = props
+  // (FIX) เพิ่ม `/` ระหว่าง URL และ Path
+  // และใช้ Path ที่ถูกต้องตามที่คุณระบุคือ `/hubs/chathub`
+  const hubUrl = `${process.env.NEXT_PUBLIC_DOTNET_API_URL}/hubs/chat`;
 
   // Vars
 
@@ -36,7 +40,9 @@ const RootLayout = async (props: ChildrenType) => {
       <body className='flex is-full min-bs-full flex-auto flex-col'>
         <InitColorSchemeScript attribute='data' defaultMode={systemMode} />
         <AuthProvider>
-          {children}
+          <SignalRProvider hubUrl={hubUrl}> {/* Pass the full, correct URL */}
+            {children}
+          </SignalRProvider>
         </AuthProvider>
       </body>
     </html>

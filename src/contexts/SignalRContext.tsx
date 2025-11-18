@@ -8,11 +8,10 @@ import React, {
   useCallback,
   useRef
 } from 'react';
-// (FIX) เราต้อง Import 'useAuth' เพื่อเช็คว่า Login หรือยัง
-import { useAuth } from '../contexts/AuthContext'; // (ปรับ Path 'context' ให้ถูก)
+
+import { useAuth } from './AuthContext';
 
 // --- (ส่วนที่ 1) การโหลด Script ---
-// (Logic นี้ยังเหมือนเดิม)
 const loadSignalRScript = (callback: () => void) => {
   if (document.getElementById('signalr-script')) {
     callback();
@@ -28,7 +27,7 @@ const loadSignalRScript = (callback: () => void) => {
 
 // --- (ส่วนที่ 2) Context Type ---
 interface SignalRContextType {
-  connection: any | null; // (ใช้ any เพื่อความง่าย @ts-ignore)
+  connection: any | null;
   isConnected: boolean;
   error: Error | null;
 }
@@ -38,7 +37,7 @@ const SignalRContext = createContext<SignalRContextType | undefined>(undefined);
 // --- (ส่วนที่ 3) Provider Component ---
 interface SignalRProviderProps {
   children: React.ReactNode;
-  hubUrl: string; // (เช่น "http://localhost:5212/hubs/chat")
+  hubUrl: string;
 }
 
 export const SignalRProvider: React.FC<SignalRProviderProps> = ({
@@ -50,7 +49,6 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
   const [error, setError] = useState<Error | null>(null);
   const [scriptLoaded, setScriptLoaded] = useState(false);
 
-  // (FIX) ดึง 'isAuthenticated' (ว่า Login หรือยัง) จาก AuthContext
   const { isAuthenticated } = useAuth();
 
   const connectionRef = useRef<any | null>(null);
@@ -65,13 +63,13 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
   // (FIX) Function สำหรับ "ดึง Token" จาก BFF
   const fetchSignalRToken = async (): Promise<string | null> => {
     try {
-      // (ยิง API ไปยัง "สะพาน" ที่เราเพิ่งสร้าง)
       const response = await fetch('/api/signalr-token');
       if (!response.ok) {
+        console.error("Failed to fetch SignalR token, status:", response.status);
         return null;
       }
       const data = await response.json();
-      return data.accessToken; // (คืนค่า AccessToken)
+      return data.accessToken;
     } catch (error) {
       console.error("Failed to fetch SignalR token:", error);
       return null;
@@ -90,7 +88,6 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       return;
     }
 
-    // (FIX) "ดึง" Token จาก BFF ก่อน
     const token = await fetchSignalRToken();
 
     if (!token) {
@@ -98,12 +95,11 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       return;
     }
 
-    console.log("Building SignalR connection...");
+    console.log(`Building SignalR connection to: ${hubUrl}`); // (เพิ่ม Log)
 
     // @ts-ignore
     const newConnection = new window.signalR.HubConnectionBuilder()
       .withUrl(hubUrl, {
-        // (FIX) ส่ง Token ที่ "ดึง" มาได้
         accessTokenFactory: () => token
       })
       // @ts-ignore
@@ -121,8 +117,6 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       setError(err || null);
     });
 
-    // ... (Event handlers: onreconnecting, onreconnected) ...
-
     try {
       await newConnection.start();
       console.log("SignalR connection established.");
@@ -135,20 +129,14 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       connectionRef.current = null;
     }
 
-  }, [hubUrl, scriptLoaded]); // (ลบ getAccessToken ออกจาก dependency)
+  }, [hubUrl, scriptLoaded]);
 
   // Step 3: จัดการการเชื่อมต่อ
   useEffect(() => {
-    // (FIX) เราจะ "เริ่ม" ต่อ SignalR
-    // ต่อเมื่อ: 1. Script โหลดแล้ว
-    //          2. "Login แล้ว" (isAuthenticated)
-    //          3. ยังไม่ได้เชื่อมต่อ
     if (scriptLoaded && isAuthenticated && !connectionRef.current) {
       startConnection();
     }
 
-    // (FIX) ถ้า "Logout" (isAuthenticated เป็น false)
-    // ให้ "ตัด" การเชื่อมต่อ
     if (!isAuthenticated && connectionRef.current) {
       console.log("Stopping SignalR connection due to logout...");
       connectionRef.current.stop()
@@ -159,13 +147,12 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       setIsConnected(false);
     }
 
-    // (Cleanup ตอน unmount)
     return () => {
       if (connectionRef.current) {
         connectionRef.current.stop();
       }
     };
-  }, [scriptLoaded, isAuthenticated, startConnection]); // (เปลี่ยน Dependency)
+  }, [scriptLoaded, isAuthenticated, startConnection]);
 
   return (
     <SignalRContext.Provider value={{ connection, isConnected, error }}>
@@ -178,7 +165,7 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
 export const useSignalR = () => {
   const context = useContext(SignalRContext);
   if (context === undefined) {
-    throw new Error('useSignalR must be used within a SignalRProvider');
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 };

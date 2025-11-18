@@ -1,75 +1,70 @@
 # Next.js (Sneat) + BFF + SignalR Base Template
 
-นี่คือโปรเจกต์ **Base Frontend (UI)** ที่สร้างด้วย Sneat Template
-(Next.js 14+ App Router)\
-โปรเจกต์นี้ได้ตั้งค่าสถาปัตยกรรม **Backend-for-Frontend (BFF)**
-ที่ปลอดภัยที่สุดไว้ล่วงหน้าแล้ว
+โปรเจกต์ **Base Frontend** (UI) ที่พร้อมใช้งานจริงทันที  
+สร้างด้วย **Sneat Admin Template** บน **Next.js 14+ (App Router)**  
+ตั้งค่าสถาปัตยกรรม **BFF (Backend-for-Frontend)** + **SignalR** ที่ปลอดภัยสูงสุดเรียบร้อยแล้ว
 
----
+## สถาปัตยกรรมที่รวมมาให้พร้อมใช้งาน
 
-## 🏗️ สถาปัตยกรรม (Architecture)
+- **Authentication**: BFF Pattern (Backend-for-Frontend)
+- **Token Storage**: HttpOnly + Secure Cookies (ป้องกัน XSS 100%)
+- **Private Route Protection**: `src/middleware.ts`  
+  → ป้องกันการโหลดหน้าโดยตรง, Refresh Token อัตโนมัติ, บล็อกหน้า Login เมื่อ Login แล้ว
+- **BFF API Routes**:
+  - `src/app/api/login` → Proxy ไป .NET API
+  - `src/app/api/register` → Proxy ไป .NET API
+  - `src/app/api/logout` → ลบ Cookie + เรียก .NET
+  - `src/app/api/me` → ดึงข้อมูลผู้ใช้
+- **State Management**: `src/contexts/AuthContext.tsx`
+- **Dynamic Menu**: `src/components/layout/vertical/VerticalMenu.tsx`  
+  → กรองเมนูอัตโนมัติตาม Role จาก `useAuth()`
+- **Real-time (SignalR)**: `src/contexts/SignalRContext.tsx`  
+  → ดึง AccessToken จาก HttpOnly Cookie ผ่าน BFF (`/api/signalr-token`) ก่อนเชื่อม WebSocket (ปลอดภัยสุด)
+- **Chat System พร้อมใช้งาน**:
+  - `src/hooks/useChat.ts` → ระบบแชทครบวงจร (ส่ง-รับ-ฟังแบบเรียลไทม์)
+  - `src/app/message/page.tsx` → หน้าแชท + Sidebar
+  - `src/components/chat/ChatWindow.tsx` → UI หน้าต่างแชทสวยงาม
 
-### 🔐 Auth: BFF (Backend-for-Frontend)
+## วิธีเริ่มใช้งาน (Get Started)
 
-- ใช้ **HttpOnly Cookies** (ปลอดภัยจาก XSS)
-- จัดการ Refresh Token อัตโนมัติผ่าน `src/middleware.ts`
+1. Clone โปรเจกต์
 
-### 📡 API Routes (BFF)
+   ```bash
+   git clone [YOUR_FRONTEND_REPO_URL]
+   cd [your-project-folder]
+   ```
 
-- `src/app/api/login` → Proxy ไป .NET
-- `src/app/api/register` → Proxy ไป .NET
-- `src/app/api/logout` → Proxy ไป .NET (ลบ Cookie)
-- `src/app/api/me` → Proxy ไป .NET
+2. ติดตั้ง Dependencies npm install
 
-### 🏛️ State Management
+   ```bash
+   npm install
+   ```
 
-- `src/contexts/AuthContext.tsx`
+3. ตั้งค่า Environment (สำคัญมาก)
 
-### 🧭 Dynamic Menu ตาม Role
+- คัดลอก .env.example → สร้างไฟล์ชื่อ .env.local
+- แก้ไขค่าให้ถูกต้อง
 
-- `src/components/layout/vertical/VerticalMenu.tsx`
-- ดึง Role จาก `useAuth`
+  ```
+    DOTNET_API_URL=http://localhost:5212
+    NEXT_PUBLIC_DOTNET_API_URL=http://localhost:5212
+  ```
 
-### ⚡ Real-time (SignalR)
+4. รัน Backend (.NET API) ก่อนเสมอBash# ในโปรเจกต์ .NET ของคุณ
 
-- `src/contexts/SignalRContext.tsx`
-- ใช้ `src/app/api/signalr-token/route.ts` เพื่อดึง Token จาก Cookie
-  อย่างปลอดภัย
+   ```
+    dotnet run
+   ```
 
----
+5. รัน FrontendBashnpm run devเข้าใช้งานได้ที่ → http://localhost:3000
 
-## 🚀 วิธีเริ่มต้นใช้งาน (Get Started)
+   ความปลอดภัยที่รวมมาให้ครบ (Production Ready)
 
-### 1. Clone Repository
+   ไม่มี Token ใด ๆ อยู่ใน localStorage / sessionStorage
+   ทุก API ผ่าน BFF เท่านั้น
+   SignalR เชื่อมต่อด้วย AccessToken จาก HttpOnly Cookie (ไม่รั่วไหล)
+   Middleware ป้องกัน Private Route ทุกหน้า
+   Refresh Token แบบ Silent (ไม่ต้องทำเอง)
+   Role-based Menu อัตโนมัติ
 
-    git clone [YOUR_FRONTEND_REPO_URL]
-    cd [your-repo-name]
-
-### 2. ติดตั้ง Dependencies
-
-    npm install
-
-### 3. สร้างไฟล์ตั้งค่า (**สำคัญมาก**)
-
-คัดลอกไฟล์:
-
-    .env.example → .env.local
-
-แก้ไข `.env.local`: - ตรวจสอบ `DOTNET_API_URL` - ตรวจสอบ
-`NEXT_PUBLIC_DOTNET_API_URL` - ทั้งสองต้องชี้ไปที่ API .NET เช่น:
-
-    http://localhost:5212
-
-### 4. รัน .NET API (ต้องรัน Backend ก่อน)
-
-### 5. รัน Frontend
-
-    npm run dev
-
-Frontend จะรันที่:
-
-    http://localhost:3000
-
----
-
-## ✔️ พร้อมใช้งานเป็น Starter Template ระดับ Production
+   พร้อม deploy ขึ้น Production ได้ทันที ไม่ต้องเสียเวลาตั้งค่า BFF + SignalR ใหม่ again!

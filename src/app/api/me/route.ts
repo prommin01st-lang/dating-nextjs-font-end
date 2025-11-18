@@ -3,7 +3,7 @@ import { getAuthCookies, clearAuthCookies } from '@/lib/authCookies'; // (ปร
 // (FIX) อัปเดต Path ให้ตรงกับ Sneat
 import { UserDto } from '@/types/dtos';
 
-const API_URL = process.env.DOTNET_API_URL || 'http://localhost:5212/api';
+const API_URL = process.env.DOTNET_API_URL;
 
 export async function GET(req: NextRequest) {
   // 1. อ่าน AccessToken (HttpOnly Cookie) ที่ Browser ส่งมา

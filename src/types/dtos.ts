@@ -59,6 +59,8 @@ export interface MessageDto {
   senderFirstName: string;
   senderLastName: string;
   senderProfilePictureUrl: string | null;
+  conversationId: string;
+
 }
 
 export interface ConversationDto {

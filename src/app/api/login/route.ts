@@ -6,7 +6,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { LoginDto, AuthResponseDto } from '@/types/dtos';
 import { setAuthCookies } from '@/lib/authCookies'; // (ปรับ Path ให้ถูก)
 
-const API_URL = process.env.DOTNET_API_URL || 'http://localhost:5212/api';
+const API_URL = process.env.DOTNET_API_URL;
+
 
 export async function POST(req: NextRequest) {
   try {
