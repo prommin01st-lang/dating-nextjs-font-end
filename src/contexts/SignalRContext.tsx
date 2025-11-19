@@ -88,18 +88,13 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
       return;
     }
 
-    const token = await fetchSignalRToken();
-
-    if (!token) {
-      console.log("No auth token, skipping SignalR connection.");
-      return;
-    }
-
-
     // @ts-ignore
     const newConnection = new window.signalR.HubConnectionBuilder()
       .withUrl(hubUrl, {
-        accessTokenFactory: () => token
+        // (!!! FIX !!!) ให้ accessTokenFactory เรียกใช้ฟังก์ชัน fetchSignalRToken
+        // ทุกครั้งที่ SignalR ต้องการ Token (เช่น ตอนเชื่อมต่อ หรือ Reconnect)
+        // วิธีนี้ทำให้ SignalR ได้ Token "ตัวใหม่ล่าสุด" เสมอ
+        accessTokenFactory: () => fetchSignalRToken()
       })
       // @ts-ignore
       .withAutomaticReconnect()

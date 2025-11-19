@@ -1,42 +1,75 @@
 // Path: src/app/message/page.tsx
-// (อัปเดต: เปลี่ยนจาก HTML ธรรมดา เป็น MUI Components)
 
 'use client'
 
 import { useState } from 'react'
 import { useChat } from '@/hooks/useChat'
 import ChatWindow from '@/components/chat/ChatWindow'
-
-// (!!!) Import MUI Components
-import { Box, Paper, List, ListItemButton, ListItemAvatar, Avatar, ListItemText, Typography, CircularProgress, Divider, IconButton } from '@mui/material'
-import { useTheme } from '@mui/material/styles'
 import NewChatModal from '@/components/chat/NewChatModal'
+import Link from 'next/link'
+
+import {
+  Box,
+  Paper,
+  List,
+  ListItemButton,
+  ListItemAvatar,
+  Avatar,
+  ListItemText,
+  Typography,
+  CircularProgress,
+  Divider,
+  IconButton,
+  useTheme,
+  Badge
+} from '@mui/material'
+
+const formatTime = (dateString?: string) => {
+  if (!dateString) return '';
+
+  const utcString = dateString.endsWith('Z') ? dateString : `${dateString}Z`;
+  const date = new Date(utcString);
+  const now = new Date();
+
+  // ตรวจสอบว่าเป็น "Invalid Date" หรือไม่
+  if (isNaN(date.getTime())) return '';
+
+  // ถ้าเป็นวันนี้ ให้แสดงเวลา (เช่น 5:30 PM)
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  // ถ้าเป็นเมื่อวาน หรือเก่ากว่า ให้แสดงวันที่ (เช่น 11/18/2025)
+  return date.toLocaleDateString();
+}
 
 const MessagePage = () => {
-  const { conversations, loadingConversations, activeConversationId, setActiveConversationId, refreshConversations } = useChat()
+  const theme = useTheme();
 
-  // (FIX) Add state for modal visibility and get the theme object
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const theme = useTheme()
+  const {
+    conversations,
+    loadingConversations,
+    activeConversationId,
+    setActiveConversationId,
+    refreshConversations
+  } = useChat()
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleConversationClick = (id: string) => {
     setActiveConversationId(id)
   }
 
   const handleConversationCreated = (conversationId: string) => {
-    refreshConversations()
-    setActiveConversationId(conversationId)
+    refreshConversations();
+    setActiveConversationId(conversationId);
+    setIsModalOpen(false);
   }
 
-
-
   return (
-    // (!!!) ใช้ Box (Flex) ของ MUI
     <Box sx={{ display: 'flex', height: 'calc(100vh - 8.5rem)' }}>
 
-      {/* --- 1. Sidebar (รายชื่อห้องแชท) --- */}
-      {/* (!!!) ใช้ Paper (Card) ของ MUI */}
+      {/* --- 1. Sidebar --- */}
       <Paper
         elevation={3}
         sx={{
@@ -48,7 +81,6 @@ const MessagePage = () => {
           overflow: 'hidden'
         }}
       >
-        {/* Header: Title + New Chat Button */}
         <Box sx={{
           p: 2,
           display: 'flex',
@@ -63,7 +95,6 @@ const MessagePage = () => {
         </Box>
         <Divider />
 
-        {/* Chat List */}
         <Box sx={{ overflowY: 'auto', flex: 1 }}>
           {loadingConversations ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
@@ -83,16 +114,42 @@ const MessagePage = () => {
                     }}
                   >
                     <ListItemAvatar>
-                      <Avatar src={convo.imageUrl || undefined} alt={convo.name || 'C'} />
+                      <Badge color="error" badgeContent={convo.unreadCount} invisible={convo.unreadCount === 0}>
+                        <Avatar src={convo.imageUrl || undefined} alt={convo.name || 'Chat'} />
+                      </Badge>
                     </ListItemAvatar>
+
                     <ListItemText
                       primary={
-                        <Typography variant='subtitle1' noWrap sx={{ fontWeight: 500 }}>
-                          {convo.name || 'Chat'}
-                        </Typography>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
+                          {/* ชื่อห้อง */}
+                          <Typography
+                            variant='subtitle1'
+                            noWrap
+                            sx={{
+                              fontWeight: convo.unreadCount > 0 ? 700 : 500,
+                              maxWidth: '65%'
+                            }}
+                          >
+                            {convo.name || 'Unknown'}
+                          </Typography>
+
+                          {/* (!!!) เวลา (ใช้ฟังก์ชันใหม่) */}
+                          <Typography variant='caption' color='text.disabled' sx={{ fontSize: '0.75rem' }}>
+                            {convo.lastMessage
+                              ? formatTime(convo.lastMessage.timestamp)
+                              : formatTime(convo.createdAt.toString())
+                            }
+                          </Typography>
+                        </Box>
                       }
                       secondary={
-                        <Typography variant='body2' color='text.secondary' noWrap>
+                        <Typography
+                          variant='body2'
+                          color={convo.unreadCount > 0 ? 'text.primary' : 'text.secondary'}
+                          noWrap
+                          sx={{ fontWeight: convo.unreadCount > 0 ? 600 : 400 }}
+                        >
                           {convo.lastMessage ? convo.lastMessage.content : 'No messages yet'}
                         </Typography>
                       }
@@ -113,16 +170,27 @@ const MessagePage = () => {
           )}
         </Box>
       </Paper>
-      {/* --- 2. Chat Window (หน้าต่างแชท) --- */}
-      <Box sx={{ flex: 1, p: 2, display: 'flex', flexDirection: 'column' }}>
+
+      {/* --- 2. Chat Window --- */}
+      <Box sx={{ flex: 1, p: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {activeConversationId ? (
-          // (!!! FIX (TS2322) !!!)
-          // (แก้ไข) เราต้องส่ง 'params' (Object)
-          // ไม่ใช่ 'conversationId' (แบบแบน)
           <ChatWindow params={{ conversationId: activeConversationId }} />
         ) : (
-          <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Typography variant='h5'>Please select a conversation to start chatting.</Typography>
+          <Box sx={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'action.hover'
+          }}>
+            <Avatar
+              sx={{ width: 80, height: 80, mb: 2, bgcolor: 'action.selected' }}
+            >
+              <i className='bx-message-square-dots' style={{ fontSize: '3rem', color: theme.palette.text.secondary }} />
+            </Avatar>
+            <Typography variant='h5' color="text.secondary">Select a conversation</Typography>
+            <Typography variant='body1' color="text.disabled">or start a new one</Typography>
           </Box>
         )}
       </Box>

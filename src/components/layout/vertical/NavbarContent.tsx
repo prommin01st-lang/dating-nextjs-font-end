@@ -10,6 +10,7 @@ import UserDropdown from '@components/layout/shared/UserDropdown'
 
 // Util Imports
 import { verticalLayoutClasses } from '@layouts/utils/layoutClasses'
+import NotificationDropdown from '../shared/NotificationsDropdown'
 
 const NavbarContent = () => {
   return (
@@ -19,6 +20,7 @@ const NavbarContent = () => {
         <ModeDropdown />
       </div>
       <div className='flex items-center'>
+        <NotificationDropdown />
         <UserDropdown />
       </div>
     </div>

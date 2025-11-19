@@ -71,9 +71,21 @@ export interface ConversationDto {
   createdAt: string; // (DateTime)
   participants: ParticipantDto[];
   lastMessage: MessageDto | null;
+  unreadCount: number;
 }
 
 export interface CreateMessageDto {
   conversationId: string; // (Guid)
   content: string;
+}
+
+export interface NotificationDto {
+  id: string;
+  title: string;
+  message: string | null;
+  type: string; // 'System', 'Message', 'Alert', 'Info'
+  isRead: boolean;
+  createdAt: string;
+  relatedEntityId: string | null;
+  relatedEntityType: string | null;
 }

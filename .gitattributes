@@ -1,0 +1,11 @@
+# บังคับให้ทุกไฟล์ใช้ LF เท่านั้น
+* text=auto eol=lf
+
+# ย้ำอีกทีสำหรับไฟล์สำคัญ
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.js   text eol=lf
+*.jsx  text eol=lf
+*.json text eol=lf
+*.css  text eol=lf
+*.md   text eol=lf
