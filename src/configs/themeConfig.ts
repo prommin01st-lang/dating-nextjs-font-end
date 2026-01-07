@@ -50,9 +50,9 @@ export type Config = {
 }
 
 const themeConfig: Config = {
-  templateName: 'sneat',
+  templateName: 'app',
   homePageUrl: '/home',
-  settingsCookieName: 'sneat-mui-next-demo-1',
+  settingsCookieName: 'app-template-config',
   mode: 'system', // 'system', 'light', 'dark'
   skin: 'default', // 'default', 'bordered'
   semiDark: false, // true, false

@@ -4,10 +4,11 @@
 // ที่เชื่อมต่อกับ AuthContext (BFF) ของเราแล้ว)
 
 // React Imports
-import { useState, FormEvent } from 'react'
+import type { FormEvent } from 'react';
+import { useState } from 'react'
 
 // Next Imports
-import { useRouter } from 'next/navigation'
+
 
 // MUI Imports
 import Typography from '@mui/material/Typography'
@@ -27,15 +28,16 @@ import Link from '@components/Link'
 import Logo from '@components/layout/shared/Logo'
 import CustomTextField from '@core/components/mui/TextField'
 
-// Config Imports
-import themeConfig from '@configs/themeConfig'
+
 
 // Hook Imports
 import { useSettings } from '@core/hooks/useSettings'
+
 // (!!!) 1. Import 'useAuth' (Path นี้ต้องตรงกับ AuthContext ของคุณ)
 import { useAuth } from '@/contexts/AuthContext'
+
 // (!!!) 2. Import 'RegisterDto' (Path นี้ต้องตรงกับ dtos ของคุณ)
-import { RegisterDto } from '@/types/dtos'
+import type { RegisterDto } from '@/types/dtos'
 
 // (Styled Components... เหมือนกับหน้า Login)
 const RegisterIllustration = styled('img')(({ theme }) => ({
@@ -62,7 +64,7 @@ const RegisterV2 = () => {
   const [error, setError] = useState<string | null>(null)
 
   // Hooks
-  const router = useRouter()
+
   const { settings } = useSettings()
   const theme = useTheme()
   const auth = useAuth() // (เรียกใช้ Auth Context)
@@ -85,6 +87,7 @@ const RegisterV2 = () => {
 
     } catch (err: any) {
       console.error(err)
+
       if (err.message) {
         // (เช่น "Email address is already in use.")
         setError(err.message)

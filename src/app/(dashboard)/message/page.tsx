@@ -3,10 +3,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useChat } from '@/hooks/useChat'
-import ChatWindow from '@/components/chat/ChatWindow'
-import NewChatModal from '@/components/chat/NewChatModal'
-import Link from 'next/link'
+
+
 
 import {
   Box,
@@ -23,6 +21,11 @@ import {
   useTheme,
   Badge
 } from '@mui/material'
+
+import { useChat } from '@/hooks/useChat'
+import ChatWindow from '@/components/chat/ChatWindow'
+import NewChatModal from '@/components/chat/NewChatModal'
+
 
 const formatTime = (dateString?: string) => {
   if (!dateString) return '';

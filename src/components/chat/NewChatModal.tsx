@@ -4,6 +4,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react';
+
 import axios from 'axios';
 import {
   Dialog,
@@ -19,7 +20,8 @@ import {
   Box,
   Typography
 } from '@mui/material';
-import { ParticipantDto } from '@/types/dtos'; // (ปรับ Path)
+
+import type { ParticipantDto } from '@/types/dtos'; // (ปรับ Path)
 
 // (Props ที่รับมาจาก /app/message/page.tsx)
 type NewChatModalProps = {
@@ -32,8 +34,10 @@ const NewChatModal: React.FC<NewChatModalProps> = ({ open, onClose, onConversati
 
   // (State สำหรับเก็บ "รายชื่อผู้ใช้ทั้งหมด" จาก API)
   const [allUsers, setAllUsers] = useState<ParticipantDto[]>([]);
+
   // (State สำหรับ "ช่องค้นหา")
   const [searchTerm, setSearchTerm] = useState('');
+
   // (State สำหรับ "Loading...")
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,9 +49,11 @@ const NewChatModal: React.FC<NewChatModalProps> = ({ open, onClose, onConversati
       const fetchUsers = async () => {
         setLoading(true);
         setError(null);
+
         try {
           // (ยิงไปที่ BFF Route: /api/users)
           const response = await axios.get<ParticipantDto[]>('/api/users');
+
           setAllUsers(response.data);
         } catch (err) {
           console.error('Failed to fetch users:', err);
@@ -56,6 +62,7 @@ const NewChatModal: React.FC<NewChatModalProps> = ({ open, onClose, onConversati
           setLoading(false);
         }
       };
+
       fetchUsers();
     }
   }, [open, allUsers.length]); // (Dependency: open)
@@ -79,6 +86,7 @@ const NewChatModal: React.FC<NewChatModalProps> = ({ open, onClose, onConversati
   // --- 3. (Function) "เริ่มแชท" (เมื่อคลิก User) ---
   const handleUserClick = async (otherUserId: string) => {
     setLoading(true); // (แสดง Loading...)
+
     try {
       // (ยิงไปที่ BFF Route: POST /api/conversations/onetoone/[userId])
       const response = await axios.post(`/api/conversations/onetoone/${otherUserId}`);

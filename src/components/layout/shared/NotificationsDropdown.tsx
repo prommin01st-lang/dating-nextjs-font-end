@@ -1,7 +1,9 @@
 'use client'
 
 // React Imports
-import { useState, useRef, useEffect, ReactNode } from 'react'
+import type { ReactNode } from 'react';
+import { useState, useRef } from 'react'
+
 import { useRouter } from 'next/navigation'
 
 // MUI Imports
@@ -19,16 +21,17 @@ import Divider from '@mui/material/Divider'
 import MenuItem from '@mui/material/MenuItem'
 import Button from '@mui/material/Button'
 import Avatar from '@mui/material/Avatar' // ใช้ Standard Avatar
-import { styled } from '@mui/material/styles'
+
 import PerfectScrollbar from 'react-perfect-scrollbar'
-import classnames from 'classnames'
+
 
 // (FIX) ใช้ Relative Path
 import { useNotifications } from '../../../hooks/useNotifications'
-import { NotificationDto } from '../../../types/dtos'
+import type { NotificationDto } from '../../../types/dtos'
 
 // Mock Settings (เพื่อให้ Build ผ่านในระบบนี้ - ในเครื่องจริงให้ Uncomment บรรทัดล่าง)
 const useSettings = () => ({ settings: { skin: 'default' } })
+
 // import { useSettings } from '@core/hooks/useSettings'
 // import CustomAvatar from '@core/components/mui/Avatar'
 
@@ -86,6 +89,8 @@ const getAvatar = (notification: NotificationDto) => {
 
 const formatDate = (dateString: string) => {
   const date = new Date(dateString);
+
+
   return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
@@ -108,14 +113,17 @@ const NotificationDropdown = () => {
     if (anchorRef.current && anchorRef.current.contains(event.target as HTMLElement)) {
       return
     }
+
     setOpen(false)
   }
 
   const handleNotificationClick = (notification: NotificationDto) => {
     markAsRead(notification.id);
+
     if (notification.type === 'Message' && notification.relatedEntityId) {
       router.push(`/message`);
     }
+
     setOpen(false);
   }
 
@@ -174,7 +182,7 @@ const NotificationDropdown = () => {
                   <ScrollWrapper hidden={hidden}>
                     <MenuList className='p-0'>
                       {notifications.length > 0 ? (
-                        notifications.map((notification, index) => (
+                        notifications.map((notification) => (
                           <MenuItem
                             key={notification.id}
                             onClick={() => handleNotificationClick(notification)}

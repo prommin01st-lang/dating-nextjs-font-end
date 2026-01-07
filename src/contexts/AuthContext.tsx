@@ -3,17 +3,21 @@
 // (FIX) นี่คือ AuthContext เวอร์ชัน BFF (HttpOnly Cookie)
 // (เรา "ไม่" ใช้ lib/api.ts หรือ localStorage (getTokens/setTokens) อีกต่อไป)
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+
 // (!!! FIX !!!)
 // โค้ด 'LoginV2-Integrated.tsx' (ไฟล์ของคุณ) ใช้ 'next/navigation' (App Router)
 // โค้ด 'AuthContext.tsx' (ไฟล์ของผม) ดันไปใช้ 'next/router' (Pages Router)
 // นี่คือ "ต้นตอ" ของ Error ครับ
 // เราต้องเปลี่ยนให้มันใช้ 'next/navigation' เหมือนกัน
 import { useRouter } from 'next/navigation';
+
 import axios from 'axios'; // (ใช้ Axios (หรือ Fetch) ธรรมดา)
 
 // (FIX) Import DTOs จาก Path ที่ถูกต้อง
-import { LoginDto, RegisterDto, UserDto } from '@/types/dtos';
+import type { LoginDto, RegisterDto, UserDto } from '@/types/dtos';
 
 // --- 1. สร้าง Type สำหรับ Context ---
 // (Type นี้ตรงกับในคู่มือ Sneat_Integration_Guide_BFF.md)
@@ -40,6 +44,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const initAuth = async (): Promise<void> => {
       setLoading(true);
+
       try {
         // (!!!) ยิง /api/me (BFF)
         // (BFF นี้จะไปเช็ค Cookie และยิง /api/accounts/me ของ .NET ให้อีกที)
@@ -54,8 +59,32 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false);
       }
     };
+
     initAuth();
   }, []); // (End useEffect)
+
+  // (!!!) Auto-Refresh Token ทุก ๆ 4 นาที
+  useEffect(() => {
+    if (!user) return; // ถ้าไม่มี User ไม่ต้องทำ
+
+    const REFRESH_INTERVAL = 4 * 60 * 1000; // 4 นาที
+
+
+    const intervalId = setInterval(async () => {
+      try {
+        // console.log('AuthContext: Auto-refreshing token...');
+
+        // เรียก BFF /api/refresh (ซึ่งจะยิงไป .NET /accounts/refresh และ Set Client Cookie ใหม่)
+        await axios.post('/api/refresh');
+      } catch (error) {
+        // console.error('AuthContext: Auto-refresh failed', error);
+
+        // (Optional) ถ้า Refresh ไม่ผ่าน อาจจะเลือกที่จะ Logout หรือปล่อยให้ Middleware จัดการตอน User เปลี่ยนหน้า
+      }
+    }, REFRESH_INTERVAL);
+
+    return () => clearInterval(intervalId);
+  }, [user]);
 
   // (ฟังก์ชัน Login)
   const handleLogin = async (params: LoginDto): Promise<void> => {
@@ -71,13 +100,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // (Logic การ Redirect ของ Sneat)
       const returnUrl = (router as any).query?.returnUrl; // (App Router ใช้ query แบบต่าง)
       const redirectURL = returnUrl && returnUrl !== '/' ? (returnUrl as string) : '/';
+
       router.replace(redirectURL);
 
     } catch (err: any) {
       // (Sneat มีการจัดการ Error, ปล่อยไว้)
-      if (err.response && err.response.data && err.response.data.message) {
-        throw new Error(err.response.data.message);
+      if (err.response && err.response.data) {
+        const data = err.response.data;
+
+        console.log(err);
+
+        // Support multiple messages
+        if (data.messages && Array.isArray(data.messages)) {
+          throw { messages: data.messages };
+        }
+
+        throw new Error(data.message || 'Login failed');
       }
+
       throw new Error('Login failed');
     }
   };
@@ -99,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (err.response && err.response.data && err.response.data.message) {
         throw new Error(err.response.data.message);
       }
+
       throw new Error('Registration failed');
     }
   };
@@ -141,8 +182,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 // --- 3. สร้าง Hook ---
 export const useAuth = () => {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
+
+
   return context;
 };

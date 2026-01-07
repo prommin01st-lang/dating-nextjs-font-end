@@ -1,5 +1,7 @@
 // Path: src/app/api/logout/route.ts
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { getAuthCookies, clearAuthCookies } from '@/lib/authCookies'; // (ปรับ Path ให้ถูก)
 
 const API_URL = process.env.DOTNET_API_URL;
@@ -25,6 +27,7 @@ export async function POST(req: NextRequest) {
 
   // 3. (สำคัญ) "ลบ" HttpOnly Cookies
   const response = NextResponse.json({ message: 'Logged out' });
+
   clearAuthCookies(response);
 
   return response;

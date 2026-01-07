@@ -1,12 +1,14 @@
 // Path: src/app/api/conversations/[id]/messages/route.ts
 // (BFF Proxy สำหรับ GET /api/conversations/{id}/messages)
 
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { getAuthCookies } from '@/lib/authCookies'; // (ปรับ Path 'lib' ให้ถูก)
 
 const API_URL = process.env.DOTNET_API_URL;
 
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { accessToken } = getAuthCookies(req);
 
   const { id: conversationId } = await params;
@@ -29,6 +31,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
     if (!response.ok) {
       const errorText = await response.text();
+
+
       return NextResponse.json({ message: 'Failed to fetch messages', detail: errorText }, { status: response.status });
     }
 

@@ -1,10 +1,11 @@
 'use client'
 
 // React Imports
-import { useState, FormEvent } from 'react' // (1) เพิ่ม FormEvent
+import type { FormEvent } from 'react';
+import { useState } from 'react' // (1) เพิ่ม FormEvent
 
 // Next Imports
-import { useRouter } from 'next/navigation'
+
 
 // MUI Imports
 import Typography from '@mui/material/Typography'
@@ -18,6 +19,7 @@ import { styled, useTheme } from '@mui/material/styles'
 
 // Third-Party Imports
 import classnames from 'classnames'
+import { toast } from 'react-toastify'
 
 // Component Imports
 import Link from '@components/Link'
@@ -29,9 +31,10 @@ import themeConfig from '@configs/themeConfig'
 
 // Hook Imports
 import { useSettings } from '@core/hooks/useSettings'
+
 // (!!!) (FIX) Path นี้อาจจะต้องแก้! ให้ชี้ไปที่ AuthContext.tsx ของ Sneat Template ของคุณ
 import { useAuth } from '../contexts/AuthContext' // (4) Import useAuth Hook
-import { LoginDto } from '@/types/dtos' // (2) Import DTO
+import type { LoginDto } from '@/types/dtos' // (2) Import DTO
 
 // Styled Custom Components
 const LoginIllustration = styled('img')(({ theme }) => ({
@@ -51,13 +54,14 @@ const LoginIllustration = styled('img')(({ theme }) => ({
 const LoginV2 = () => {
   // States
   const [isPasswordShown, setIsPasswordShown] = useState(false)
+
   // (3) เพิ่ม State สำหรับ Form และ Error
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
 
   // Hooks
-  const router = useRouter()
+
   const { settings } = useSettings()
   const theme = useTheme()
   const auth = useAuth() // (4) เรียกใช้ AuthContext
@@ -67,9 +71,10 @@ const LoginV2 = () => {
   // (5) สร้าง Submit Handler
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setError(null) // เคลียร์ Error เก่า
 
     const loginData: LoginDto = { email, password }
+
+    setIsLoading(true)
 
     try {
       // (เรียก handleLogin จาก AuthContext (BFF Edition))
@@ -79,12 +84,17 @@ const LoginV2 = () => {
       // (router.push('/') ถูกย้ายไปอยู่ใน AuthContext แล้ว)
 
     } catch (err: any) {
+      setIsLoading(false)
+
       // (ถ้า /api/login (BFF) คืน Error 401/400)
       console.error(err)
-      if (err.message) {
-        setError(err.message)
+
+      if (err.messages && Array.isArray(err.messages)) {
+        err.messages.forEach((msg: string) => toast.error(msg));
+      } else if (err.message) {
+        toast.error(err.message)
       } else {
-        setError('An unknown error occurred during login.')
+        toast.error('An unknown error occurred during login.')
       }
     }
   }
@@ -100,7 +110,7 @@ const LoginV2 = () => {
         )}
       >
         <LoginIllustration
-          src='/images/illustrations/characters-with-objects/7.png'
+          src='/images/illustrations/placeholder-transparent.png'
           alt='character-illustration'
           className={classnames({ 'scale-x-[-1]': theme.direction === 'rtl' })}
         />
@@ -116,11 +126,7 @@ const LoginV2 = () => {
           </div>
 
           {/* (6) แสดง Error ที่นี่ (ถ้ามี) */}
-          {error && (
-            <Typography color="error" variant="body2" sx={{ textAlign: 'center' }}>
-              {error}
-            </Typography>
-          )}
+          {/* Error displayed via toast */}
 
           <form
             noValidate
@@ -161,8 +167,8 @@ const LoginV2 = () => {
                 Forgot password?
               </Typography>
             </div>
-            <Button fullWidth variant='contained' type='submit' disabled={auth.loading}>
-              {auth.loading ? 'Logging in...' : 'Login'}
+            <Button fullWidth variant='contained' type='submit' disabled={isLoading}>
+              {isLoading ? 'Logging in...' : 'Login'}
             </Button>
             <div className='flex justify-center items-center flex-wrap gap-2'>
               <Typography>New on our platform?</Typography>

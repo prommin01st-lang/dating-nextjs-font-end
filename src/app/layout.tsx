@@ -3,6 +3,8 @@ import InitColorSchemeScript from '@mui/material/InitColorSchemeScript'
 
 // Third-party Imports
 import 'react-perfect-scrollbar/dist/css/styles.css'
+import { ToastContainer } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
 
 // Type Imports
 import type { ChildrenType } from '@core/types'
@@ -26,6 +28,7 @@ export const metadata = {
 
 const RootLayout = async (props: ChildrenType) => {
   const { children } = props
+
   // (FIX) เพิ่ม `/` ระหว่าง URL และ Path
   // และใช้ Path ที่ถูกต้องตามที่คุณระบุคือ `/hubs/chathub`
   const hubUrl = `${process.env.NEXT_PUBLIC_DOTNET_API_URL}/hubs/chat`;
@@ -44,6 +47,7 @@ const RootLayout = async (props: ChildrenType) => {
             {children}
           </SignalRProvider>
         </AuthProvider>
+        <ToastContainer />
       </body>
     </html>
   )

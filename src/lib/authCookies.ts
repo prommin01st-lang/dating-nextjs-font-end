@@ -1,7 +1,8 @@
 // นี่คือ Helper File (ไฟล์ช่วย)
 // Path: src/lib/authCookies.ts
-import { NextRequest, NextResponse } from 'next/server';
-import { AuthResponseDto } from '@/types/dtos'; // (ปรับ Path ให้ถูก)
+import type { NextRequest, NextResponse } from 'next/server';
+
+import type { AuthResponseDto } from '@/types/dtos'; // (ปรับ Path ให้ถูก)
 
 // (เราต้องใช้ `cookies()` จาก 'next/headers' ใน Server Components)
 // (แต่ใน API Routes (NextRequest/Response) เราต้องจัดการผ่าน Header โดยตรง)
@@ -48,5 +49,7 @@ export function clearAuthCookies(response: NextResponse) {
 export function getAuthCookies(req: NextRequest) {
   const accessToken = req.cookies.get('accessToken')?.value;
   const refreshToken = req.cookies.get('refreshToken')?.value;
-  return { accessToken, refreshToken };
+
+  
+return { accessToken, refreshToken };
 }

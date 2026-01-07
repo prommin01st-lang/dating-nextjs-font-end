@@ -53,12 +53,12 @@ export const menuButtonStyles = (props: MenuButtonStylesProps) => {
     [`&.${menuClasses.active}`]: {
       ...(level === 0
         ? {
-            color: 'white',
-            backgroundColor: '#765feb'
-          }
+          color: 'white',
+          backgroundColor: '#765feb'
+        }
         : {
-            ...(children ? { backgroundColor: '#f3f3f3' } : { color: '#765feb', backgroundColor: '#765feb1f' })
-          })
+          ...(children ? { backgroundColor: '#f3f3f3' } : { color: '#765feb', backgroundColor: '#765feb1f' })
+        })
     }
   })
 }
@@ -81,7 +81,7 @@ const MenuButton: ForwardRefRenderFunction<HTMLAnchorElement, MenuButtonProps> =
       )
     } else {
       // Otherwise, clone the element
-      const { className: classNameProp, ...props } = component.props
+      const { className: classNameProp, ...props } = (component.props as any)
 
       return cloneElement(
         component,

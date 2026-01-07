@@ -15,9 +15,12 @@ import { useAuth } from './AuthContext';
 const loadSignalRScript = (callback: () => void) => {
   if (document.getElementById('signalr-script')) {
     callback();
+
     return;
   }
+
   const script = document.createElement('script');
+
   script.id = 'signalr-script';
   script.src = "https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js";
   script.async = true;
@@ -64,14 +67,20 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
   const fetchSignalRToken = async (): Promise<string | null> => {
     try {
       const response = await fetch('/api/signalr-token');
+
       if (!response.ok) {
         console.error("Failed to fetch SignalR token, status:", response.status);
+
         return null;
       }
+
       const data = await response.json();
+
+
       return data.accessToken;
     } catch (error) {
       console.error("Failed to fetch SignalR token:", error);
+
       return null;
     }
   };
@@ -81,10 +90,13 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
     // @ts-ignore
     if (!scriptLoaded || !window.signalR) {
       console.log("SignalR script not loaded yet.");
+
       return;
     }
+
     if (connectionRef.current) {
       console.log("Connection already exists.");
+
       return;
     }
 
@@ -96,8 +108,10 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
         // วิธีนี้ทำให้ SignalR ได้ Token "ตัวใหม่ล่าสุด" เสมอ
         accessTokenFactory: () => fetchSignalRToken()
       })
+
       // @ts-ignore
       .withAutomaticReconnect()
+
       // @ts-ignore
       .configureLogging(window.signalR.LogLevel.Information)
       .build();
@@ -114,6 +128,13 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
     try {
       await newConnection.start();
       console.log("SignalR connection established.");
+
+      // (FIX) Add Global Listener to prevent "No client method found" warning
+      // and to handle global notifications/badges if needed.
+      newConnection.on('receivemessage', (data: any) => {
+        console.log("SignalR Global 'receivemessage' received:", data);
+      });
+
       setIsConnected(true);
       setError(null);
     } catch (err) {
@@ -158,8 +179,11 @@ export const SignalRProvider: React.FC<SignalRProviderProps> = ({
 // --- (ส่วนที่ 4) Hook ---
 export const useSignalR = () => {
   const context = useContext(SignalRContext);
+
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
+
+
   return context;
 };

@@ -4,8 +4,9 @@
 'use client'
 
 // MUI Imports
-import { useTheme } from '@mui/material/styles'
 import { useMemo } from 'react'
+
+import { useTheme } from '@mui/material/styles'
 
 // Third-party Imports
 import PerfectScrollbar from 'react-perfect-scrollbar'
@@ -76,10 +77,12 @@ const VerticalMenu = ({ scrollMenu }: Props) => {
         // 2. ✍️ ตรวจสอบว่าเป็น Section หรือ SubMenu (ที่มี children)
         if ('children' in item && item.children) {
           const filteredChildren = filterData(item.children)
+
           if (filteredChildren.length > 0) {
             acc.push({ ...item, children: filteredChildren })
           }
         }
+
         // 5. ✍️ ถ้าเป็นเมนูเดี่ยว (เช่น Home, About)
         else if ('href' in item) {
           acc.push(item)

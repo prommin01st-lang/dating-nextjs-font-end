@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getAuthCookies, clearAuthCookies } from '@/lib/authCookies'; // (ปรับ Path ให้ถูก)
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
+import { getAuthCookies } from '@/lib/authCookies'; // (ปรับ Path ให้ถูก)
 // (FIX) อัปเดต Path ให้ตรงกับ Sneat
-import { UserDto } from '@/types/dtos';
+import type { UserDto } from '@/types/dtos';
 
 const API_URL = process.env.DOTNET_API_URL;
 
 export async function GET(req: NextRequest) {
   // 1. อ่าน AccessToken (HttpOnly Cookie) ที่ Browser ส่งมา
-  const { accessToken } = getAuthCookies(req);
+  const { accessToken } = await getAuthCookies(req);
 
   if (!accessToken) {
     return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
@@ -29,6 +31,8 @@ export async function GET(req: NextRequest) {
     }
 
     const user: UserDto = await response.json();
+
+
     return NextResponse.json(user);
 
   } catch (error) {

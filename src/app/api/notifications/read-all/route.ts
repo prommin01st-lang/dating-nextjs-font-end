@@ -1,7 +1,9 @@
 // Path: src/app/api/notifications/read-all/route.ts
 // (BFF Proxy สำหรับ Mark All as Read)
 
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { getAuthCookies } from '@/lib/authCookies';
 
 const API_URL = process.env.DOTNET_API_URL;

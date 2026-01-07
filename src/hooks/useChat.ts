@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+
 import axios from 'axios';
+
 import { useAuth } from '@/contexts/AuthContext';
 import { useSignalR } from '@/contexts/SignalRContext';
-import { ConversationDto, MessageDto, CreateMessageDto } from '@/types/dtos';
+import type { ConversationDto, MessageDto, CreateMessageDto } from '@/types/dtos';
 
 export const useChat = () => {
   const { user, loading: authLoading } = useAuth();
@@ -44,8 +46,10 @@ export const useChat = () => {
     if (authLoading || !user) return;
 
     setLoadingConversations(true);
+
     try {
       const response = await axios.get<ConversationDto[]>('/api/conversations');
+
       setConversations(response.data);
     } catch (error) {
       console.error('Failed to fetch conversations:', error);
@@ -61,13 +65,17 @@ export const useChat = () => {
   useEffect(() => {
     if (!activeConversationId) {
       setMessages([]);
-      return;
+      
+return;
     }
+
     const fetchMessages = async () => {
       setLoadingMessages(true);
       setMessages([]);
+
       try {
         const response = await axios.get<MessageDto[]>(`/api/conversations/${activeConversationId}/messages`);
+
         setMessages(response.data);
       } catch (error) {
         console.error('Failed to fetch messages:', error);
@@ -75,6 +83,7 @@ export const useChat = () => {
         setLoadingMessages(false);
       }
     };
+
     fetchMessages();
   }, [activeConversationId]);
 
@@ -89,9 +98,11 @@ export const useChat = () => {
       setConversations(prevConvos => {
         // 1. ตรวจสอบว่ามีห้องนี้ใน List หรือไม่
         const exists = prevConvos.some(c => c.id === newMessage.conversationId);
+
         if (!exists) {
           fetchConversations();
-          return prevConvos;
+          
+return prevConvos;
         }
 
         // 2. อัปเดตข้อมูล (LastMessage & Unread)
@@ -106,7 +117,9 @@ export const useChat = () => {
               unreadCount: shouldIncrement ? convo.unreadCount + 1 : convo.unreadCount
             };
           }
-          return convo;
+
+          
+return convo;
         });
 
         // 3. (!!! FIX !!!) เรียงลำดับใหม่ (Sort) และสร้าง Array ใหม่ (...)
@@ -114,7 +127,9 @@ export const useChat = () => {
         return [...updatedConvos].sort((a, b) => {
           const dateA = new Date(a.lastMessage?.timestamp || a.createdAt).getTime();
           const dateB = new Date(b.lastMessage?.timestamp || b.createdAt).getTime();
-          return dateB - dateA; // มากไปน้อย (ใหม่ไปเก่า)
+
+          
+return dateB - dateA; // มากไปน้อย (ใหม่ไปเก่า)
         });
       });
 
@@ -133,6 +148,7 @@ export const useChat = () => {
 
   const sendMessage = useCallback(async (content: string) => {
     const currentActiveId = activeConversationIdRef.current;
+
     if (!currentActiveId) return;
 
     const messageData: CreateMessageDto = {

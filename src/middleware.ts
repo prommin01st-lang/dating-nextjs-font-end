@@ -2,7 +2,8 @@
 
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
-import { AuthResponseDto, RefreshTokenRequestDto } from '@/types/dtos'; // (ปรับ Path)
+
+import type { AuthResponseDto, RefreshTokenRequestDto } from '@/types/dtos'; // (ปรับ Path)
 
 // (!!!) URL ของ .NET API (ต้องตรงกับ BFF Routes)
 const API_URL = process.env.DOTNET_API_URL;
@@ -18,7 +19,7 @@ export const config = {
      * - favicon.ico (ไอคอน)
      * - /login, /register (หน้า Public)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|images).*)',
   ],
 }
 
@@ -34,6 +35,7 @@ export async function middleware(req: NextRequest) {
 
   if ((accessToken || refreshToken) && isPublicRoute) {
     console.log('Middleware: Authenticated user on public route, redirecting to home.');
+
     // ให้ Redirect ไปหน้า Home
     return NextResponse.redirect(new URL('/', req.url));
   }
@@ -42,6 +44,7 @@ export async function middleware(req: NextRequest) {
   // (กรณีที่ 2) User "ไม่ได้ Login" และ พยายามเข้าหน้า Private
   if (!accessToken && !refreshToken && !isPublicRoute) {
     console.log('Middleware: Unauthenticated user on private route, redirecting to login.');
+
     return redirectToLogin(req); // (Helper function ด้านล่าง)
   }
 
@@ -49,10 +52,11 @@ export async function middleware(req: NextRequest) {
   // (กรณีที่ 3) User "Login อยู่" (AccessToken หมด, แต่มี RefreshToken) และ พยายามเข้าหน้า Private
   if (!accessToken && refreshToken && !isPublicRoute) {
     console.log('Middleware: AccessToken missing, attempting refresh...');
+
     try {
       const refreshRequest: RefreshTokenRequestDto = {
-        accessToken: '', // (ส่ง Token เปล่าไป)
-        refreshToken: refreshToken
+        accessToken: accessToken || '',
+        refreshToken: refreshToken || ''
       };
 
       // (ยิงตรง) ยิง API ไปหา .NET API
@@ -75,11 +79,13 @@ export async function middleware(req: NextRequest) {
       setAuthCookies(responseWithCookie, data); // (เรียกใช้ Helper)
 
       console.log('Middleware: Refresh successful, setting new cookies.');
+
       return responseWithCookie;
 
     } catch (error) {
       // (ถ้า Refresh ล้มเหลว -> ไปที่ กรณี 2)
       console.log('Middleware: Refresh failed.', error);
+
       return redirectToLogin(req, true); // (ลบ Cookie ที่ใช้ไม่ได้)
     }
   }
@@ -95,6 +101,7 @@ export async function middleware(req: NextRequest) {
 
 function redirectToLogin(req: NextRequest, clearCookies: boolean = false) {
   const loginUrl = new URL('/login', req.url); // (ไปที่หน้า Login)
+
   // (เก็บ Path ที่ User พยายามจะเข้าไว้ เพื่อ Redirect กลับมาทีหลัง)
   loginUrl.searchParams.set('returnUrl', req.nextUrl.pathname);
 
@@ -119,7 +126,7 @@ const cookieOptions = {
 export function setAuthCookies(response: NextResponse, data: AuthResponseDto) {
   response.cookies.set('accessToken', data.accessToken, {
     ...cookieOptions,
-    maxAge: 15 * 60, // 15 นาที
+    maxAge: 7 * 24 * 60 * 60, // 7 วัน
   });
   response.cookies.set('refreshToken', data.refreshToken, {
     ...cookieOptions,

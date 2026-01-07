@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react';
+
 import axios from 'axios';
+
 import { useAuth } from '@/contexts/AuthContext';
 import { useSignalR } from '@/contexts/SignalRContext';
-import { NotificationDto } from '@/types/dtos';
+import type { NotificationDto } from '@/types/dtos';
 
 export const useNotifications = () => {
   const { user } = useAuth();
@@ -23,6 +25,7 @@ export const useNotifications = () => {
     const pageSize = 5;
 
     setLoading(true);
+
     try {
       const response = await axios.get<NotificationDto[]>(`/api/notifications?page=${currentPage}&pageSize=${pageSize}`);
       const newNotifications = response.data;
@@ -58,6 +61,7 @@ export const useNotifications = () => {
   const markAsRead = async (id: string) => {
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
     const target = notifications.find(n => n.id === id);
+
     if (target && !target.isRead) {
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
@@ -72,6 +76,7 @@ export const useNotifications = () => {
   const markAllAsRead = async () => {
     setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
     setUnreadCount(0);
+
     try {
       await axios.post(`/api/notifications/read-all`);
     } catch (error) {
@@ -83,6 +88,7 @@ export const useNotifications = () => {
     setNotifications(prev => prev.filter(n => n.id !== id));
 
     const target = notifications.find(n => n.id === id);
+
     if (target && !target.isRead) {
       setUnreadCount(prev => Math.max(0, prev - 1));
     }
@@ -96,7 +102,7 @@ export const useNotifications = () => {
 
   useEffect(() => {
     fetchNotifications(false);
-  }, []);
+  }, [fetchNotifications]);
 
   useEffect(() => {
     if (!connection) return;

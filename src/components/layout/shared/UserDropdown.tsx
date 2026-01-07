@@ -55,6 +55,7 @@ const UserDropdown = () => {
   const { user } = auth;
   const userName = user ? `${user.firstName} ${user.lastName}` : 'John Doe';
   const userEmail = user?.email || 'admin@sneat.com';
+
   // (FIX) Use `||` to provide a fallback and prevent `null` from being assigned.
   const userAvatar = user?.profilePictureUrl || '/images/avatars/1.png';
 
@@ -124,7 +125,7 @@ const UserDropdown = () => {
                     </div>
                   </div>
                   <Divider className='mlb-1' />
-                  <MenuItem className='gap-3' onClick={e => handleDropdownClose(e)}>
+                  <MenuItem className='gap-3' onClick={e => handleDropdownClose(e, '/profile')}>
                     <i className='bx-user' />
                     <Typography color='text.primary'>My Profile</Typography>
                   </MenuItem>

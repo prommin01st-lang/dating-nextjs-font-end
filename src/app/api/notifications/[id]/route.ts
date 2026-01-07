@@ -1,9 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { getAuthCookies } from '@/lib/authCookies';
 
 const API_URL = process.env.DOTNET_API_URL;
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { accessToken } = getAuthCookies(req);
   const { id: notificationId } = await params;
 

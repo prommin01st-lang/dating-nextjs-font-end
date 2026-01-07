@@ -1,12 +1,14 @@
 'use client'
 
-import { useChat } from '@/hooks/useChat'
-import { useAuth } from '@/contexts/AuthContext'
-import { useEffect, useState, useRef, FormEvent } from 'react'
+import type { FormEvent } from 'react';
+import { useEffect, useState, useRef } from 'react'
 
 // (!!!) Import MUI & Sneat Components
-import { Box, Card, CardHeader, CardContent, CardActions, TextField, IconButton, Avatar, Typography, Paper, CircularProgress } from '@mui/material'
+import { Box, Card, CardHeader, CardContent, CardActions, IconButton, Avatar, Typography, Paper, CircularProgress } from '@mui/material'
 import { styled } from '@mui/material/styles'
+
+import { useAuth } from '@/contexts/AuthContext'
+import { useChat } from '@/hooks/useChat'
 import CustomTextField from '@core/components/mui/TextField'
 
 // (Props ที่รับมาจาก /app/message/page.tsx)
@@ -73,6 +75,7 @@ const ChatWindow = ({ params }: ChatWindowProps) => {
 
   // --- 4. (UI) "Render" ---
   return (
+
     // (ใช้ Box (Flex column) ของ MUI)
     <Box
       component={Card}
@@ -169,6 +172,7 @@ const ChatWindow = ({ params }: ChatWindowProps) => {
             placeholder='Type a message'
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
+
             // (ป้องกันการกด Enter แล้วขึ้นบรรทัดใหม่)
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {

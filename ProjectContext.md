@@ -96,3 +96,13 @@
 - Typing Indicator
 
 💡 หมายเหตุ: โปรเจกต์นี้ถูกออกแบบมาให้ "ยืดหยุ่น" สามารถขยายได้ทันทีโดยไม่กระทบระบบหลัก
+
+## 6. 🔧 Troubleshooting & Utilities
+
+### React/Next.js Version Patch
+Run npx fix-react2shell-next to launch an interactive tool which can check versions and perform deterministic version bumps per the recommended versions above. See the GitHub repository for full details.
+
+```bash
+npx fix-react2shell-next
+```
+There is no workaround. Upgrading to a patched version is required.

@@ -1,7 +1,9 @@
 // Path: src/app/api/signalr-token/route.ts
 // (นี่คือ "สะพาน" ที่ปลอดภัยสำหรับ SignalR)
 
-import { NextRequest, NextResponse } from 'next/server';
+import type { NextRequest} from 'next/server';
+import { NextResponse } from 'next/server';
+
 import { getAuthCookies } from '@/lib/authCookies'; // (ปรับ Path 'lib' ให้ถูก)
 
 export async function GET(req: NextRequest) {
