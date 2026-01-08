@@ -89,3 +89,9 @@ export interface NotificationDto {
   relatedEntityId: string | null;
   relatedEntityType: string | null;
 }
+
+export interface IPResponseDto {
+  ip: string;
+  country: string;
+  cc: string;
+}

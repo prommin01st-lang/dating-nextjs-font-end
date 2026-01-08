@@ -12,7 +12,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 // โค้ด 'AuthContext.tsx' (ไฟล์ของผม) ดันไปใช้ 'next/router' (Pages Router)
 // นี่คือ "ต้นตอ" ของ Error ครับ
 // เราต้องเปลี่ยนให้มันใช้ 'next/navigation' เหมือนกัน
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
 import axios from 'axios'; // (ใช้ Axios (หรือ Fetch) ธรรมดา)
 
@@ -34,11 +34,15 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const publicRoutes = ['/login', '/register'];
+
+
 // --- 2. สร้าง Provider ---
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<UserDto | null>(null);
   const [loading, setLoading] = useState(true); // (Sneat ใช้ 'loading' ไม่ใช่ 'isLoading')
   const router = useRouter(); // (ตอนนี้ router นี้ถูกต้องแล้ว)
+  const pathname = usePathname();
 
   // (Effect นี้จะทำงาน "ครั้งเดียว" ตอนเปิดเว็บ)
   useEffect(() => {
@@ -52,16 +56,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         setUser(response.data as UserDto); // (ตั้งค่า User)
 
-      } catch (error) {
+      } catch (error: any) {
         // (ถ้าล้มเหลว เช่น Cookie หมดอายุ)
         setUser(null);
+
+
+        if (error.response && error.response.status === 401) {
+          // (FIX) Clear cookies via API to prevent middleware infinite loop
+          try {
+            await axios.post('/api/logout');
+          } catch (e) {
+            console.error('Failed to logout on 401', e);
+          }
+
+          if (pathname && !publicRoutes.includes(pathname)) {
+            router.replace('/login');
+          }
+        }
       } finally {
         setLoading(false);
       }
     };
 
     initAuth();
-  }, []); // (End useEffect)
+  }, [pathname, router]); // (End useEffect)
 
   // (!!!) Auto-Refresh Token ทุก ๆ 4 นาที
   useEffect(() => {
