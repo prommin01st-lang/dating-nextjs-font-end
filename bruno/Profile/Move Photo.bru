@@ -1,0 +1,19 @@
+meta {
+  name: Move Photo
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/users/photos/1/move
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  newIndex: 0
+}

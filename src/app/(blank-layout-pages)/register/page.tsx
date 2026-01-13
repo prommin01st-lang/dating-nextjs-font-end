@@ -1,214 +1,241 @@
-'use client'
+'use client';
 
-// (นี่คือ "ตัวอย่าง" ของไฟล์ Register (จาก Sneat)
-// ที่เชื่อมต่อกับ AuthContext (BFF) ของเราแล้ว)
+import { useState } from 'react';
 
-// React Imports
-import type { FormEvent } from 'react';
-import { useState } from 'react'
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
-// Next Imports
+import { motion } from 'framer-motion';
+import { ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 
+import api from '@/utils/api';
 
-// MUI Imports
-import Typography from '@mui/material/Typography'
-import IconButton from '@mui/material/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
-import Checkbox from '@mui/material/Checkbox'
-import Button from '@mui/material/Button'
-import FormControlLabel from '@mui/material/FormControlLabel'
-import Divider from '@mui/material/Divider'
-import { styled, useTheme } from '@mui/material/styles'
+export default function RegisterPage() {
+  const router = useRouter();
 
-// Third-Party Imports
-import classnames from 'classnames'
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    dateOfBirth: '',
+    gender: 'Male', // Default to Male as per example, could be empty
+  });
 
-// Component Imports
-import Link from '@components/Link'
-import Logo from '@components/layout/shared/Logo'
-import CustomTextField from '@core/components/mui/TextField'
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
 
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
 
-// Hook Imports
-import { useSettings } from '@core/hooks/useSettings'
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
 
-// (!!!) 1. Import 'useAuth' (Path นี้ต้องตรงกับ AuthContext ของคุณ)
-import { useAuth } from '@/contexts/AuthContext'
+    if (formData.password !== formData.confirmPassword) {
+      setError("Passwords don't match");
+      setLoading(false);
 
-// (!!!) 2. Import 'RegisterDto' (Path นี้ต้องตรงกับ dtos ของคุณ)
-import type { RegisterDto } from '@/types/dtos'
-
-// (Styled Components... เหมือนกับหน้า Login)
-const RegisterIllustration = styled('img')(({ theme }) => ({
-  zIndex: 2,
-  blockSize: 'auto',
-  maxBlockSize: 680,
-  maxInlineSize: '100%',
-  margin: theme.spacing(12),
-  [theme.breakpoints.down(1536)]: {
-    maxBlockSize: 550
-  },
-  [theme.breakpoints.down('lg')]: {
-    maxBlockSize: 450
-  }
-}))
-
-const RegisterV2 = () => {
-  // (!!!) 3. สร้าง State สำหรับ Form
-  const [isPasswordShown, setIsPasswordShown] = useState(false)
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  // Hooks
-
-  const { settings } = useSettings()
-  const theme = useTheme()
-  const auth = useAuth() // (เรียกใช้ Auth Context)
-
-  const handleClickShowPassword = () => setIsPasswordShown(show => !show)
-
-  // (!!!) 4. สร้าง HandleSubmit
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    setError(null)
-
-    const registerData: RegisterDto = { email, password, firstName, lastName }
+      return;
+    }
 
     try {
-      // (เรียก auth.register() จาก AuthContext)
-      // (AuthContext จะเรียก /api/register (BFF) -> .NET API)
-      await auth.register(registerData)
+      // Format payload for API
+      const payload = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        email: formData.email,
+        password: formData.password,
+        gender: formData.gender,
+        dateOfBirth: new Date(formData.dateOfBirth).toISOString(),
+      };
 
-      // (AuthContext (handleRegister) จะ Redirect ไปหน้า '/' ให้อัตโนมัติ)
+      await api.post('/register', payload);
 
+      // On success, redirect to login
+      router.push('/login');
     } catch (err: any) {
-      console.error(err)
-
-      if (err.message) {
-        // (เช่น "Email address is already in use.")
-        setError(err.message)
-      } else {
-        setError('An unknown error occurred during registration.')
-      }
+      console.error(err);
+      setError(err.response?.data?.message || 'Failed to register. Please try again.');
+    } finally {
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <div className='flex bs-full justify-center'>
-      <div
-        className={classnames(
-          'flex bs-full items-center justify-center flex-1 min-bs-[100dvh] relative p-6 max-md:hidden',
-          {
-            'border-ie': settings.skin === 'bordered'
-          }
-        )}
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 sm:px-6 lg:px-8 py-12">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.4 }}
+        className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-xl relative"
       >
-        <RegisterIllustration
-          src='/images/illustrations/characters-with-objects/8.png' // (เปลี่ยนรูป)
-          alt='character-illustration'
-          className={classnames({ 'scale-x-[-1]': theme.direction === 'rtl' })}
-        />
-      </div>
-      <div className='flex justify-center items-center bs-full bg-backgroundPaper !min-is-full p-6 md:!min-is-[unset] md:p-12 md:is-[480px]'>
-        <Link className='absolute block-start-5 sm:block-start-[33px] inline-start-6 sm:inline-start-[38px]'>
-          <Logo />
+        <Link href="/login" className="absolute top-6 left-6 text-gray-400 hover:text-gray-600 transition-colors">
+          <ChevronLeft size={24} />
         </Link>
-        <div className='flex flex-col gap-6 is-full sm:is-auto md:is-full sm:max-is-[400px] md:max-is-[unset] mbs-11 sm:mbs-14 md:mbs-0'>
-          <div className='flex flex-col gap-1'>
-            <Typography variant='h4'>Adventure starts here 🚀</Typography>
-            <Typography>Make your app management easy and fun!</Typography>
+        <div className="text-center">
+          <h2 className="mt-2 text-3xl font-extrabold text-gray-900">
+            Create Account
+          </h2>
+          <p className="mt-2 text-sm text-gray-600">
+            Join us and find your perfect match
+          </p>
+        </div>
+
+        <form className="mt-8 space-y-6" onSubmit={handleRegister}>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">First Name</label>
+                <input
+                  id="firstName"
+                  name="firstName"
+                  type="text"
+                  required
+                  value={formData.firstName}
+                  onChange={handleChange}
+                  className="mt-1 appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                  placeholder="John"
+                />
+              </div>
+              <div>
+                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">Last Name</label>
+                <input
+                  id="lastName"
+                  name="lastName"
+                  type="text"
+                  required
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  className="mt-1 appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                  placeholder="Doe"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email address</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                className="mt-1 appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                placeholder="john@example.com"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="dateOfBirth" className="block text-sm font-medium text-gray-700">Date of Birth</label>
+                <input
+                  id="dateOfBirth"
+                  name="dateOfBirth"
+                  type="date"
+                  required
+                  value={formData.dateOfBirth}
+                  onChange={handleChange}
+                  className="mt-1 appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="gender" className="block text-sm font-medium text-gray-700">Gender</label>
+                <select
+                  id="gender"
+                  name="gender"
+                  required
+                  value={formData.gender}
+                  onChange={handleChange}
+                  className="mt-1 block w-full px-3 py-3 border border-gray-300 bg-white rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                >
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="relative">
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+              <div className="relative mt-1">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm pr-10"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="relative">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700">Confirm Password</label>
+              <div className="relative mt-1">
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  className="appearance-none block w-full px-3 py-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm pr-10"
+                  placeholder="••••••••"
+                />
+              </div>
+            </div>
           </div>
 
-          {/* (!!!) 5. แสดง Error (ถ้ามี) */}
           {error && (
-            <Typography color="error" variant="body2" sx={{ textAlign: 'center' }}>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-red-500 text-sm text-center"
+            >
               {error}
-            </Typography>
+            </motion.div>
           )}
 
-          <form
-            noValidate
-            autoComplete='off'
-            onSubmit={handleSubmit} // (เรียก handleSubmit)
-            className='flex flex-col gap-5'
-          >
-            {/* (!!!) 6. เชื่อมต่อ State กับ Input */}
-            <CustomTextField
-              autoFocus
-              fullWidth
-              label='First Name'
-              placeholder='Enter your first name'
-              value={firstName}
-              onChange={e => setFirstName(e.target.value)}
-            />
-            <CustomTextField
-              fullWidth
-              label='Last Name'
-              placeholder='Enter your last name'
-              value={lastName}
-              onChange={e => setLastName(e.target.value)}
-            />
-            <CustomTextField
-              fullWidth
-              label='Email'
-              placeholder='Enter your email'
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-            />
-            <CustomTextField
-              fullWidth
-              label='Password'
-              placeholder='············'
-              type={isPasswordShown ? 'text' : 'password'}
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              slotProps={{
-                input: {
-                  endAdornment: (
-                    <InputAdornment position='end'>
-                      <IconButton edge='end' onClick={handleClickShowPassword} onMouseDown={e => e.preventDefault()}>
-                        <i className={isPasswordShown ? 'bx-hide' : 'bx-show'} />
-                      </IconButton>
-                    </InputAdornment>
-                  )
-                }
-              }}
-            />
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-70 disabled:cursor-not-allowed transition-all"
+            >
+              {loading ? (
+                <Loader2 className="animate-spin h-5 w-5" />
+              ) : (
+                'Create Account'
+              )}
+            </button>
+          </div>
 
-            <FormControlLabel
-              control={<Checkbox />}
-              label={
-                <>
-                  <Typography>I agree to</Typography>
-                  <Link href='/' target='_blank' color='primary.main' onClick={e => e.preventDefault()}>
-                    privacy policy & terms
-                  </Link>
-                </>
-              }
-            />
-            <Button fullWidth variant='contained' type='submit' disabled={auth.loading}>
-              {auth.loading ? 'Signing Up...' : 'Sign Up'}
-            </Button>
-            <div className='flex justify-center items-center flex-wrap gap-2'>
-              <Typography>Already have an account?</Typography>
-              <Typography component={Link} href='/login' color='primary.main'>
-                Sign in instead
-              </Typography>
-            </div>
-            <Divider className='gap-2 text-textPrimary'>or</Divider>
-            {/* (Social buttons...) */}
-            <div className='flex justify-center items-center gap-1.5'>
-              {/* ... */}
-            </div>
-          </form>
-        </div>
-      </div>
+          <div className="text-sm text-center">
+            <span className="text-gray-600">Already have an account? </span>
+            <Link href="/login" className="font-medium text-indigo-600 hover:text-indigo-500 transition-colors">
+              Sign in
+            </Link>
+          </div>
+        </form>
+      </motion.div>
     </div>
-  )
+  );
 }
-
-export default RegisterV2

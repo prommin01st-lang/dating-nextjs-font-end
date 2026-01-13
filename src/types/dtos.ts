@@ -8,6 +8,16 @@ export interface UserDto {
   lastName: string;
   profilePictureUrl: string | null;
   roles: string[];
+
+  // Extended fields for Discovery/Profile
+  username?: string;
+  dateOfBirth?: string; // ISO String
+  age?: number;
+  gender?: string;
+  bio?: string;
+  jobTitle?: string;
+  company?: string;
+  distanceKm?: number;
 }
 
 export interface AuthResponseDto {

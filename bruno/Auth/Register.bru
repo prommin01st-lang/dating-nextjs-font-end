@@ -1,0 +1,22 @@
+meta {
+  name: Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/accounts/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "Sompong8989@example.com",
+    "password": "Password123!",
+    "firstName": "Sompong",
+    "lastName": "pongsri",
+    "gender": "Male",
+    "dateOfBirth": "2001-02-01T00:00:00Z"
+  }
+}

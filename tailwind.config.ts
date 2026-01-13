@@ -11,7 +11,18 @@ const config: Config = {
   important: '#__next',
   plugins: [tailwindcssLogical, tailwindPlugin],
   theme: {
-    extend: {}
+    extend: {
+      colors: {
+        tinder: {
+          primary: '#fe3c72',
+          gradientStart: '#fd267a',
+          gradientEnd: '#ff6036',
+        }
+      },
+      backgroundImage: {
+        'tinder-gradient': 'linear-gradient(to right, #fd267a, #ff6036)',
+      }
+    }
   }
 }
 

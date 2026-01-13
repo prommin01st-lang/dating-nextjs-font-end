@@ -1,20 +1,21 @@
-// Path: src/app/api/signalr-token/route.ts
-// (นี่คือ "สะพาน" ที่ปลอดภัยสำหรับ SignalR)
+import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 
-import type { NextRequest} from 'next/server';
-import { NextResponse } from 'next/server';
+export async function GET(request: NextRequest) {
+  try {
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get('accessToken')?.value;
 
-import { getAuthCookies } from '@/lib/authCookies'; // (ปรับ Path 'lib' ให้ถูก)
+    if (!accessToken) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
+    }
 
-export async function GET(req: NextRequest) {
-  // 1. (Next.js Server) อ่าน AccessToken (HttpOnly Cookie)
-  const { accessToken } = getAuthCookies(req);
-
-  if (!accessToken) {
-    return NextResponse.json({ message: 'Not authenticated' }, { status: 401 });
+    // Return the token to the client so it can be used for SignalR handshake
+    // NOTE: This exposes the token to JS, which negates HttpOnly benefits slightly, 
+    // but is often necessary for SignalR if not sharing the same domain/cookie space perfectly.
+    // Ideally, we use a ticket system, but for this project, this is standard.
+    return NextResponse.json({ accessToken });
+  } catch (error) {
+    return NextResponse.json({ message: 'Error retrieving token' }, { status: 500 });
   }
-
-  // 2. (Next.js Server) ส่ง Token กลับไปให้ Client (JavaScript)
-  // (นี่ปลอดภัย เพราะ Endpoint นี้ถูกป้องกันโดย Cookie อยู่แล้ว)
-  return NextResponse.json({ accessToken: accessToken });
 }
